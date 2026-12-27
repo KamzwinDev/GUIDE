@@ -1,0 +1,53 @@
+# GUIDE
+
+Bot Discord modulaire en Node.js avec discord.js v14. Préfixe : `-`. `-help` (alias `-aide`, `-commandes`) affiche la liste des commandes chargées.
+
+## Démarrage
+
+1. Copie `.env.example` vers `.env` et renseigne `DISCORD_TOKEN`.
+2. `npm install`
+3. `npm start`
+
+Le bot charge automatiquement les modules présents dans `src/modules/`, leurs commandes, leurs événements et les composants interactifs. Pour ajouter un module, crée un dossier avec un `index.js` exportant `{ id, name, handleInteraction?, startup? }`, puis place ses commandes dans `commands/` et ses événements dans `events/`.
+
+## Module Hiérarchie
+
+Commande : `-hiérarchie` (ou `-hierarchie`), réservée aux administrateurs (`Gérer le serveur`, `Administrateur`, ou rôles listés dans `ADMIN_ROLE_IDS`).
+
+Le panneau utilise quatre emojis personnalisés (`guide_crown`, `guide_book`, `guide_download`, `guide_settings`) créés sur le serveur à partir des icônes Lucide rasterisées de `assets/icons/`, affichés dans les titres et sur les boutons. Le message de hiérarchie est un container Components V2 : titres de catégories distincts, séparateurs horizontaux fins, mentions des rôles et des membres réels.
+
+- **Aide** : explication du principe, des catégories, des priorités et des actualisations.
+- **Installation** : choix du salon, publication de l'embed par défaut, enregistrement du salon et du message, activation des actualisations. Aucun doublon si le module est déjà installé.
+- **Configuration** : catégories (ajout, suppression, renommage, priorité, emoji), rôles associés, emojis des rôles et apparence de l'embed.
+
+Un membre n'apparaît qu'une seule fois, sous son rôle de priorité la plus élevée. Les actualisations (arrivées, départs, rôles, pseudo, configuration, démarrage) modifient le message existant et sont sérialisées par guilde via `UpdateQueue`.
+
+Les données sont enregistrées dans `data/modules/hierarchie.json`.
+
+## Module RPC
+
+Commande : `-rpc` (alias `-presence`), réservée aux administrateurs.
+
+Le panneau permet de modifier la présence (statut, type et texte d’activité, détails, état, emoji, URL de stream, minuteur, boutons) et le profil du bot (avatar, bannière, pseudo, surnom sur le serveur, bio, couleur d’accent). Raccourcis : `-rpc status <statut>`, `-rpc activity <texte>`, `-rpc avatar <URL ou image jointe>`, `-rpc banner <URL ou image jointe>`, `-rpc reset`.
+
+La présence est enregistrée dans `data/modules/rpc.json` et restaurée au démarrage. Certains champs (bio, couleur, boutons d’activité) peuvent nécessiter un bot vérifié selon Discord ; le pseudo est limité à deux changements par heure.
+
+## Module Badword
+
+Commande : `-badword` (alias `-badwords`, `-filtre`), réservée aux administrateurs.
+
+Le panneau gère l’activation, le salon des journaux, la liste des mots et expressions régulières (ajout, modification, suppression, activation individuelle), les exceptions (rôles, salons, membres, administrateurs), l’anti-contournement et les sanctions indépendantes (suppression, avertissement, timeout, journalisation). Les infractions sont journalisées sans le contenu complet du message ; un délai protège contre les sanctions répétées.
+
+Les données sont enregistrées dans `data/modules/badword.json`. Désactiver le module conserve sa configuration.
+
+## Permissions du bot
+
+Dans le salon d'installation : Voir le salon, Envoyer des messages, Intégrer des liens, Joindre des fichiers.
+
+Pour Badword : Voir le salon, Envoyer des messages et Intégrer des liens dans le salon de logs ; Gérer les messages et Modérer les membres si les sanctions correspondantes sont activées.
+
+Intents activés : `Guilds`, `GuildMembers`, `GuildMessages`, `MessageContent`.
+
+## Icônes
+
+Les PNG sont générés depuis les SVG Lucide de `assets/icons/` via `npm run icons` (dépendance de développement `@resvg/resvg-js`).
