@@ -3,7 +3,8 @@ import { BotError } from '../core/Errors.js';
 
 const UNLOCKED_PERMISSIONS = Object.freeze({
   SendMessages: null,
-  CreateThreads: null,
+  CreatePublicThreads: null,
+  CreatePrivateThreads: null,
   SendMessagesInThreads: null,
 });
 

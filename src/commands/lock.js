@@ -3,7 +3,8 @@ import { BotError } from '../core/Errors.js';
 
 const LOCKED_PERMISSIONS = Object.freeze({
   SendMessages: false,
-  CreateThreads: false,
+  CreatePublicThreads: false,
+  CreatePrivateThreads: false,
   SendMessagesInThreads: false,
 });
 
