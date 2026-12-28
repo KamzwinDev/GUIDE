@@ -54,6 +54,16 @@ Commandes : `-bl @membre raison` (raison optionnelle) ajoute la personne à la b
 
 Si une personne blacklistée est dé-bannie, GUIDE la re-bannit immédiatement. Le même contrôle s’applique à son arrivée sur le serveur et au démarrage du bot. Les entrées sont enregistrées dans `data/modules/blacklist.json`, avec la raison, l’auteur et la date.
 
+## Module Giveaways
+
+Commande : `-gw` (alias `-giveaway`, `-tirage`), réservée aux administrateurs pour la création.
+
+Le panneau permet de lancer un giveaway (1 gagnant) avec des conditions vérifiées au tirage pour chaque personne tirée au sort : rôle requis, présence en vocal du début à la fin, nombre minimum de messages dans le chat pendant le giveaway. Si les conditions ne sont pas remplies, l’hôte peut relancer le tirage (Reroll, la personne est écartée) ou recréer le salon (Nuke, avec un message « Prochain giveaway bientôt ! »). Si elles le sont, le gagnant est invité à contacter l’hôte en MP.
+
+Le bouton de participation utilise un emoji personnalisé du serveur configuré dans `src/modules/gw/config.js` (`PARTICIPATE_EMOJI`).
+
+Les giveaways sont enregistrés dans `data/modules/gw.json` et repris au démarrage. Le suivi vocal et chat est en mémoire pendant la durée du giveaway.
+
 ## Permissions du bot
 
 Dans le salon d'installation : Voir le salon, Envoyer des messages, Intégrer des liens, Joindre des fichiers.
