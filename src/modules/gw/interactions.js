@@ -135,6 +135,7 @@ export async function handleInteraction(interaction, { client, parts }) {
 export async function handleModal(interaction, { client, parts }) {
   client.permissions.assertAdmin(interaction.member);
   const [, kind] = parts;
+  const field = (name) => interaction.fields.getTextInputValue(name)?.trim() ?? '';
 
   if (kind === 'status') {
     const pending = pendingCreations.get(pendingKey(interaction));
@@ -144,8 +145,6 @@ export async function handleModal(interaction, { client, parts }) {
   }
 
   if (kind !== 'create') throw new BotError('Formulaire Giveaway inconnu.');
-
-  const field = (name) => interaction.fields.getTextInputValue(name)?.trim() ?? '';
   const prize = field('prize');
   if (!prize) throw new BotError('La récompense est obligatoire.');
 
