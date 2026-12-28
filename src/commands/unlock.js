@@ -50,7 +50,7 @@ export default {
     }
 
     return message.reply({
-      content: 'Salon déverrouillé : tout le monde peut à nouveau y écrire.',
+      content: 'Salon déverrouillé',
       allowedMentions: { repliedUser: false, parse: [] },
     });
   },
