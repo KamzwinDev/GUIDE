@@ -52,7 +52,7 @@ export default {
     await channel.permissionOverwrites.edit(me.id, { SendMessages: true }, { reason }).catch(() => {});
 
     return message.reply({
-      content: 'Salon verrouillé : seuls les administrateurs peuvent y écrire.',
+      content: 'Salon lock `-unlock` pour le déverrouillé',
       allowedMentions: { repliedUser: false, parse: [] },
     });
   },
