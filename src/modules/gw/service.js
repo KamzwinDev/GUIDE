@@ -93,6 +93,22 @@ async function memberInfo(guild, userId) {
   };
 }
 
+async function closeGiveawayMessage(client, guild, giveaway) {
+  if (!giveaway.messageId || !giveaway.channelId) return;
+  try {
+    const channel = await guild.channels.fetch(giveaway.channelId).catch(() => null);
+    const message = await channel?.messages?.fetch(giveaway.messageId).catch(() => null);
+    if (!message) return;
+    const fresh = (await getStore(client).get(guild.id)).giveaways.find((gw) => gw.id === giveaway.id) ?? giveaway;
+    await message.edit({
+      embeds: [giveawayEmbed(fresh, { closed: true })],
+      components: [participateButton(fresh, { disabled: true })],
+    });
+  } catch (error) {
+    client.logger.warn('gw', `Fermeture du message du giveaway ${giveaway.id} impossible: ${error.message}`);
+  }
+}
+
 async function markEnded(client, guild, giveawayId, winnerId = null) {
   clearTimeout(timers.get(giveawayId));
   timers.delete(giveawayId);
@@ -120,17 +136,26 @@ export async function finishDraw(client, giveawayId) {
       break;
     }
   }
-  if (!giveaway || targetGuildId === null) return null;
+  if (!giveaway || targetGuildId === null) {
+    client.logger.warn('gw', `Fin de giveaway introuvable: ${giveawayId}`);
+    return null;
+  }
 
   const guild = client.guilds.cache.get(targetGuildId)
     ?? await client.guilds.fetch(targetGuildId).catch(() => null);
-  if (!guild) return null;
+  if (!guild) {
+    client.logger.warn('gw', `Guilde introuvable pour le giveaway ${giveawayId}.`);
+    return null;
+  }
 
   const channel = await guild.channels.fetch(giveaway.channelId).catch(() => null);
   if (!channel) {
+    client.logger.warn('gw', `Salon introuvable pour le giveaway ${giveawayId}.`);
     await markEnded(client, guild, giveawayId);
     return null;
   }
+
+  client.logger.info('gw', `Fin du giveaway ${giveawayId} dans ${giveaway.channelId}.`);
 
   return drawNext(client, guild, channel, giveaway);
 }
@@ -143,12 +168,15 @@ export async function drawNext(client, guild, channel, giveaway) {
   const pool = remainingPool(giveaway);
   if (!pool.length) {
     await markEnded(client, guild, giveaway.id);
+    await closeGiveawayMessage(client, guild, giveaway);
     await channel.send({
       content: giveaway.entries.length
         ? 'Aucun participant ne remplit les conditions. Pas de gagnant pour ce giveaway.'
         : 'Aucun participant pour ce giveaway.',
       allowedMentions: { parse: [] },
-    }).catch(() => {});
+    }).catch((error) => {
+      client.logger.warn('gw', `Message de fin (sans gagnant) impossible: ${error.message}`);
+    });
     return null;
   }
 
@@ -165,6 +193,7 @@ export async function drawNext(client, guild, channel, giveaway) {
 
   if (result.pass) {
     await markEnded(client, guild, giveaway.id, candidateId);
+    await closeGiveawayMessage(client, guild, giveaway);
     await channel.send({
       content: `Bien joué <@${candidateId}> ! Va voir <@${giveaway.hostId}> en MP pour réclamer ta récompense : ${giveaway.prize}.`,
       allowedMentions: { users: [candidateId, giveaway.hostId] },

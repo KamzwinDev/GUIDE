@@ -220,16 +220,17 @@ export async function buildCreatePanel(pending) {
   return { components: [container], files: [], flags: panelFlags() };
 }
 
-export function participateButton(giveaway) {
+export function participateButton(giveaway, { disabled = false } = {}) {
   const button = new ButtonBuilder()
     .setCustomId(customId('join', giveaway.id))
-    .setLabel(`Participer (${giveaway.entries.length})`)
-    .setStyle(ButtonStyle.Primary);
+    .setLabel(disabled ? 'Terminé' : `Participer (${giveaway.entries.length})`)
+    .setStyle(ButtonStyle.Primary)
+    .setDisabled(disabled);
   if (PARTICIPATE_EMOJI) button.setEmoji(PARTICIPATE_EMOJI);
   return new ActionRowBuilder().addComponents(button);
 }
 
-export function giveawayEmbed(giveaway) {
+export function giveawayEmbed(giveaway, { closed = false } = {}) {
   const lines = conditionsLines(giveaway);
   const description = [
     `Organisé par <@${giveaway.hostId}>`,
@@ -238,14 +239,16 @@ export function giveawayEmbed(giveaway) {
     'Conditions :',
     ...(lines.length ? lines.map((line) => `- ${line}`) : ['- Aucune condition particulière']),
     '',
-    'Clique sur le bouton pour participer. À la fin, le bot vérifie les conditions de chaque personne tirée au sort.',
+    closed
+      ? (giveaway.winnerId ? `Gagnant : <@${giveaway.winnerId}>` : 'Aucun gagnant.')
+      : 'Clique sur le bouton pour participer.',
   ].join('\n');
 
   const embed = new EmbedBuilder()
     .setTitle(`Giveaway — ${clean(giveaway.prize, 80)}`)
     .setDescription(description)
     .setColor(EMBED_COLOR)
-    .setFooter({ text: `Participants : ${giveaway.entries.length}` });
+    .setFooter({ text: closed ? 'Giveaway terminé' : `Participants : ${giveaway.entries.length}` });
 
   const thumbnail = emojiImageUrl();
   if (thumbnail) embed.setThumbnail(thumbnail);
