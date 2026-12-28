@@ -48,8 +48,8 @@ async function handlePanelAction(interaction, client, parts) {
       pending.requiredRoleId = interaction.values?.[0] ?? null;
       return render(interaction, await buildCreatePanel(pending));
     }
-    if (sub === 'forbiddenrole') {
-      pending.forbiddenRoleId = interaction.values?.[0] ?? null;
+    if (sub === 'tag') {
+      pending.requireServerTag = !pending.requireServerTag;
       return render(interaction, await buildCreatePanel(pending));
     }
     if (sub === 'channel') {
@@ -62,12 +62,8 @@ async function handlePanelAction(interaction, client, parts) {
       pending.voiceMode = order[(order.indexOf(current) + 1) % order.length];
       return render(interaction, await buildCreatePanel(pending));
     }
-    if (sub === 'days') {
-      return interaction.showModal(buildModal('days'));
-    }
     if (sub === 'norole') {
       pending.requiredRoleId = null;
-      pending.forbiddenRoleId = null;
       return render(interaction, await buildCreatePanel(pending));
     }
     if (sub === 'cancel') {
@@ -84,11 +80,9 @@ async function handlePanelAction(interaction, client, parts) {
         durationMinutes: pending.durationMinutes,
         conditions: {
           requiredRoleId: pending.requiredRoleId,
-          forbiddenRoleId: pending.forbiddenRoleId,
+          requireServerTag: Boolean(pending.requireServerTag),
           voiceMode: pending.voiceMode ?? (pending.requireVoice ? 'whole' : 'none'),
           minMessages: pending.minMessages,
-          minServerDays: pending.minServerDays ?? 0,
-          minAccountDays: pending.minAccountDays ?? 0,
         },
       });
       const payload = await buildMainPanel(await getStore(client).get(interaction.guildId));
@@ -146,23 +140,6 @@ export async function handleModal(interaction, { client, parts }) {
   client.permissions.assertAdmin(interaction.member);
   const [, kind] = parts;
 
-  if (kind === 'days') {
-    const field = (name) => interaction.fields.getTextInputValue(name)?.trim() ?? '';
-    const parseDays = (value) => {
-      if (value === '') return 0;
-      const days = Number(value);
-      if (!Number.isInteger(days) || days < 0 || days > LIMITS.maxDays) {
-        throw new BotError(`Les jours doivent être un entier entre 0 et ${LIMITS.maxDays}.`);
-      }
-      return days;
-    };
-    const pending = pendingCreations.get(pendingKey(interaction));
-    if (!pending) throw new BotError('Commence par créer un giveaway depuis le panneau.');
-    pending.minServerDays = parseDays(field('minServerDays'));
-    pending.minAccountDays = parseDays(field('minAccountDays'));
-    return render(interaction, await buildCreatePanel(pending));
-  }
-
   if (kind !== 'create') throw new BotError('Formulaire Giveaway inconnu.');
 
   const field = (name) => interaction.fields.getTextInputValue(name)?.trim() ?? '';
@@ -185,10 +162,8 @@ export async function handleModal(interaction, { client, parts }) {
     durationMinutes,
     minMessages,
     requiredRoleId: null,
-    forbiddenRoleId: null,
+    requireServerTag: false,
     voiceMode: 'none',
-    minServerDays: 0,
-    minAccountDays: 0,
     channelId: interaction.channelId ?? null,
   };
   pendingCreations.set(pendingKey(interaction), pending);

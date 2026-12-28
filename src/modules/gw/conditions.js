@@ -1,16 +1,14 @@
 import { messageCount, voiceConditionSatisfied } from './tracker.js';
 
-const DAY_MS = 86_400_000;
-
-export function evaluateConditions(giveaway, { memberRoleIds, inVoiceNow, tracker, userId, joinedTimestamp, createdTimestamp }) {
+export function evaluateConditions(giveaway, { memberRoleIds, inVoiceNow, tracker, userId, hasServerTag }) {
   const reasons = [];
   const { conditions } = giveaway;
 
   if (conditions.requiredRoleId && !(memberRoleIds?.has(conditions.requiredRoleId) ?? false)) {
-    reasons.push('rôle requis manquant');
+    reasons.push("statut (rôle) requis manquant");
   }
-  if (conditions.forbiddenRoleId && (memberRoleIds?.has(conditions.forbiddenRoleId) ?? false)) {
-    reasons.push('rôle interdit possédé');
+  if (conditions.requireServerTag && !hasServerTag) {
+    reasons.push("tag du serveur manquant");
   }
 
   const voiceMode = conditions.voiceMode ?? (conditions.requireVoice ? 'whole' : 'none');
@@ -23,19 +21,6 @@ export function evaluateConditions(giveaway, { memberRoleIds, inVoiceNow, tracke
 
   if (conditions.minMessages > 0 && messageCount(tracker, userId) < conditions.minMessages) {
     reasons.push(`au moins ${conditions.minMessages} message(s) dans le chat pendant le giveaway`);
-  }
-
-  if (conditions.minServerDays > 0) {
-    const ageDays = joinedTimestamp ? (Date.now() - joinedTimestamp) / DAY_MS : -1;
-    if (ageDays < conditions.minServerDays) {
-      reasons.push(`membre du serveur depuis au moins ${conditions.minServerDays} jour(s)`);
-    }
-  }
-  if (conditions.minAccountDays > 0) {
-    const ageDays = createdTimestamp ? (Date.now() - createdTimestamp) / DAY_MS : -1;
-    if (ageDays < conditions.minAccountDays) {
-      reasons.push(`compte Discord datant d’au moins ${conditions.minAccountDays} jour(s)`);
-    }
   }
 
   return { pass: reasons.length === 0, reasons };

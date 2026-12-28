@@ -45,13 +45,11 @@ export const VOICE_MODE_LABELS = Object.freeze({
 export function conditionsLines(giveaway) {
   const { conditions } = giveaway;
   const lines = [];
-  if (conditions.requiredRoleId) lines.push(`Rôle requis : <@&${conditions.requiredRoleId}>`);
-  if (conditions.forbiddenRoleId) lines.push(`Rôle interdit : <@&${conditions.forbiddenRoleId}>`);
+  if (conditions.requiredRoleId) lines.push(`Statut requis : <@&${conditions.requiredRoleId}>`);
+  if (conditions.requireServerTag) lines.push('Tag du serveur requis');
   const voiceMode = conditions.voiceMode ?? (conditions.requireVoice ? 'whole' : 'none');
   if (voiceMode !== 'none') lines.push(VOICE_MODE_LABELS[voiceMode] ?? VOICE_MODE_LABELS.whole);
   if (conditions.minMessages > 0) lines.push(`${conditions.minMessages} message(s) minimum dans le chat pendant le giveaway`);
-  if (conditions.minServerDays > 0) lines.push(`Sur le serveur depuis au moins ${conditions.minServerDays} jour(s)`);
-  if (conditions.minAccountDays > 0) lines.push(`Compte Discord datant d’au moins ${conditions.minAccountDays} jour(s)`);
   return lines;
 }
 
@@ -120,16 +118,16 @@ export async function buildHelpPanel() {
     'Clique sur « Créer un giveaway », indique la récompense et la durée, puis choisis les conditions et le salon de publication. Le giveaway est publié sous forme d’embed dans le salon choisi.',
     '',
     '### Conditions disponibles',
-    '- Rôle requis (à posséder) et rôle interdit (à ne pas posséder).',
+    '- Statut requis : le rôle que la personne doit posséder.',
+    '- Tag du serveur requis : la personne doit porter le tag du serveur dans son profil.',
     '- Vocal : aucune condition, en vocal du début à la fin, ou en vocal seulement au moment du tirage.',
     '- Nombre minimum de messages envoyés dans le chat pendant le giveaway.',
-    '- Ancienneté minimum sur le serveur et âge minimum du compte Discord (en jours).',
     '',
     '### Au tirage',
     'Le bot vérifie chaque personne tirée au sort. Si les conditions ne sont pas remplies, un message « tu n’as pas rempli les conditions » s’affiche avec deux boutons :',
     '- **Reroll** : cette personne est écartée et le bot retient quelqu’un d’autre.',
     '- **Nuke le salon** : le salon est recréé et le bot y annonce « Prochain giveaway bientôt ! ».',
-    'Si les conditions sont remplies, le gagnant doit contacter l’hôte du giveaway en MP pour réclamer sa récompense.',
+    'Si les conditions sont remplies, le bot envoie « t’as gagné ! » et le gagnant doit contacter l’hôte du giveaway en MP pour réclamer sa récompense.',
     '',
     '### Terminer avant la fin',
     'Depuis le panneau principal, sélectionne un giveaway en cours pour lancer le tirage immédiatement.',
@@ -144,16 +142,13 @@ export async function buildHelpPanel() {
 }
 
 export async function buildCreatePanel(pending) {
-  const roleLine = pending.requiredRoleId ? `Rôle requis : <@&${pending.requiredRoleId}>` : 'Rôle requis : aucun';
-  const forbiddenLine = pending.forbiddenRoleId ? `Rôle interdit : <@&${pending.forbiddenRoleId}>` : 'Rôle interdit : aucun';
+  const roleLine = pending.requiredRoleId ? `Statut requis : <@&${pending.requiredRoleId}>` : 'Statut requis : aucun';
+  const tagLine = `Tag du serveur requis : ${pending.requireServerTag ? 'oui' : 'non'}`;
   const voiceMode = pending.voiceMode ?? (pending.requireVoice ? 'whole' : 'none');
   const voiceLine = `Condition vocale : ${VOICE_MODE_LABELS[voiceMode]}`;
   const chatLine = pending.minMessages > 0
     ? `Messages minimum dans le chat : ${pending.minMessages}`
     : 'Messages minimum dans le chat : aucune condition';
-  const daysLine = pending.minServerDays > 0 || pending.minAccountDays > 0
-    ? `Anciennetés : serveur ${pending.minServerDays || 0} j · compte ${pending.minAccountDays || 0} j`
-    : 'Ancienneté / âge du compte : aucune condition';
   const channelLine = pending.channelId ? `Salon de publication : <#${pending.channelId}>` : 'Salon de publication : celui-ci';
 
   const content = [
@@ -162,10 +157,9 @@ export async function buildCreatePanel(pending) {
     `Durée : ${pending.durationMinutes} minute(s) · 1 gagnant`,
     channelLine,
     roleLine,
-    forbiddenLine,
+    tagLine,
     voiceLine,
     chatLine,
-    daysLine,
     '',
     'Lance le giveaway pour le publier dans le salon choisi.',
   ].join('\n');
@@ -178,12 +172,7 @@ export async function buildCreatePanel(pending) {
       new ActionRowBuilder().addComponents(
         new RoleSelectMenuBuilder()
           .setCustomId(customId('create', 'role'))
-          .setPlaceholder('Rôle requis (à posséder)'),
-      ),
-      new ActionRowBuilder().addComponents(
-        new RoleSelectMenuBuilder()
-          .setCustomId(customId('create', 'forbiddenrole'))
-          .setPlaceholder('Rôle interdit (à ne pas posséder)'),
+          .setPlaceholder('Statut requis (le rôle à posséder)'),
       ),
       new ActionRowBuilder().addComponents(
         new ChannelSelectMenuBuilder()
@@ -197,12 +186,12 @@ export async function buildCreatePanel(pending) {
           .setLabel(`Vocal : ${VOICE_MODE_LABELS[voiceMode]}`)
           .setStyle(voiceMode === 'none' ? ButtonStyle.Secondary : ButtonStyle.Success),
         new ButtonBuilder()
-          .setCustomId(customId('create', 'days'))
-          .setLabel('Ancienneté / âge du compte')
-          .setStyle(ButtonStyle.Secondary),
+          .setCustomId(customId('create', 'tag'))
+          .setLabel(pending.requireServerTag ? 'Tag du serveur : requis' : 'Tag du serveur : libre')
+          .setStyle(pending.requireServerTag ? ButtonStyle.Success : ButtonStyle.Secondary),
         new ButtonBuilder()
           .setCustomId(customId('create', 'norole'))
-          .setLabel('Sans rôles')
+          .setLabel('Sans statut')
           .setStyle(ButtonStyle.Secondary),
       ),
       new ActionRowBuilder().addComponents(

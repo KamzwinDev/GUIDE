@@ -85,11 +85,11 @@ export async function toggleEntry(client, guild, giveawayId, userId) {
 async function memberInfo(guild, userId) {
   const member = guild.members.cache.get(userId)
     ?? await guild.members.fetch(userId).catch(() => null);
+  const primaryGuild = member?.user?.primaryGuild ?? null;
   return {
     roleIds: new Set(member?.roles.cache.keys() ?? []),
     inVoiceNow: Boolean(member?.voice?.channelId),
-    joinedTimestamp: member?.joinedTimestamp ?? null,
-    createdTimestamp: member?.user?.createdTimestamp ?? null,
+    hasServerTag: Boolean(primaryGuild?.identityEnabled && primaryGuild?.identityGuildId === guild.id),
   };
 }
 
@@ -187,15 +187,14 @@ export async function drawNext(client, guild, channel, giveaway) {
     memberRoleIds: info.roleIds,
     inVoiceNow: info.inVoiceNow,
     tracker: getTracker(giveaway.id),
-    joinedTimestamp: info.joinedTimestamp,
-    createdTimestamp: info.createdTimestamp,
+    hasServerTag: info.hasServerTag,
   });
 
   if (result.pass) {
     await markEnded(client, guild, giveaway.id, candidateId);
     await closeGiveawayMessage(client, guild, giveaway);
     await channel.send({
-      content: `Bien joué <@${candidateId}> ! Va voir <@${giveaway.hostId}> en MP pour réclamer ta récompense : ${giveaway.prize}.`,
+      content: `<@${candidateId}> t’as gagné ! Va voir <@${giveaway.hostId}> en MP pour réclamer ta récompense : ${giveaway.prize}.`,
       allowedMentions: { users: [candidateId, giveaway.hostId] },
     }).catch((error) => {
       client.logger.warn('gw', `Message de victoire impossible: ${error.message}`);

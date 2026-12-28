@@ -15,7 +15,6 @@ export const LIMITS = Object.freeze({
   minDurationMinutes: 1,
   maxDurationMinutes: 10_080,
   maxMinMessages: 500,
-  maxDays: 3650,
   graceMs: 60_000,
 });
 
