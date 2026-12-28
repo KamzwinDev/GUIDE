@@ -1,6 +1,6 @@
 # GUIDE
 
-Bot Discord modulaire en Node.js avec discord.js v14. Préfixe : `-`. `-help` (alias `-aide`, `-commandes`) affiche la liste des commandes chargées. `-nuke` (alias `-nukesalon`), réservée aux administrateurs, supprime le salon textuel actuel et le recrée à l’identique (nom, topic, permissions, catégorie, position et slowmode) ; le bot doit avoir la permission « Gérer les salons ».
+Bot Discord modulaire en Node.js avec discord.js v14. Préfixe : `-`. `-help` (alias `-aide`, `-commandes`) affiche la liste des commandes chargées. `-nuke` (alias `-nukesalon`), réservée aux administrateurs, supprime le salon textuel actuel et le recrée à l’identique (nom, topic, permissions, catégorie, position et slowmode) ; le bot doit avoir la permission « Gérer les salons ». `-lock` / `-unlock` (alias `-verrouiller` / `-deverrouiller`) verrouillent et déverrouillent le salon actuel en retirant à @everyone l’envoi de messages et la création de fils.
 
 ## Démarrage
 
