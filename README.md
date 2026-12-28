@@ -40,13 +40,31 @@ Le panneau gère l’activation, le salon des journaux, la liste des mots et exp
 
 Les données sont enregistrées dans `data/modules/badword.json`. Désactiver le module conserve sa configuration.
 
+## Module Logs
+
+Commande : `-logs` (alias `-journal`, `-journaux`), réservée aux administrateurs.
+
+Le panneau gère le salon de logs et active indépendamment quatre catégories : messages (modifications et suppressions, contenu tronqué et mentions masquées), ban/kick/timeout (avec modérateur et motif via l’historique d’audit quand il est accessible), départs de membres (date d’arrivée et rôles) et rôles (attribution ou retrait chez les membres, création, suppression et modification des rôles). Les bots, webhooks, salons ignorés et éventuellement les administrateurs peuvent être exclus.
+
+Les données sont enregistrées dans `data/modules/logs.json`. Désactiver le module conserve sa configuration.
+
+## Module Blacklist
+
+Commandes : `-bl @membre raison` (raison optionnelle) ajoute la personne à la blacklist et la bannit ; `-bl` seul affiche la liste paginée ; `-bl remove @membre` retire la personne de la blacklist et la dé-bannit. Alias : `-blacklist`, réservée aux administrateurs.
+
+Si une personne blacklistée est dé-bannie, GUIDE la re-bannit immédiatement. Le même contrôle s’applique à son arrivée sur le serveur et au démarrage du bot. Les entrées sont enregistrées dans `data/modules/blacklist.json`, avec la raison, l’auteur et la date.
+
 ## Permissions du bot
 
 Dans le salon d'installation : Voir le salon, Envoyer des messages, Intégrer des liens, Joindre des fichiers.
 
 Pour Badword : Voir le salon, Envoyer des messages et Intégrer des liens dans le salon de logs ; Gérer les messages et Modérer les membres si les sanctions correspondantes sont activées.
 
-Intents activés : `Guilds`, `GuildMembers`, `GuildMessages`, `MessageContent`.
+Pour Logs : Voir le salon, Envoyer des messages et Intégrer des liens dans le salon de logs ; « Voir l’historique d’audit » pour identifier modérateur et motif.
+
+Pour Blacklist : « Bannir des membres » (et « Débannir » pour retirer une entrée).
+
+Intents activés : `Guilds`, `GuildMembers`, `GuildModeration`, `GuildMessages`, `MessageContent`.
 
 ## Icônes
 
