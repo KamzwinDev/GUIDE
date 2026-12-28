@@ -7,7 +7,6 @@ import {
   ContainerBuilder,
   EmbedBuilder,
   MessageFlags,
-  RoleSelectMenuBuilder,
   SeparatorBuilder,
   SeparatorSpacingSize,
   StringSelectMenuBuilder,
@@ -45,7 +44,7 @@ export const VOICE_MODE_LABELS = Object.freeze({
 export function conditionsLines(giveaway) {
   const { conditions } = giveaway;
   const lines = [];
-  if (conditions.requiredRoleId) lines.push(`Statut requis : <@&${conditions.requiredRoleId}>`);
+  if (conditions.requiredStatusText) lines.push(`Statut de profil requis : ${clean(conditions.requiredStatusText, 60)}`);
   if (conditions.requireServerTag) lines.push('Tag du serveur requis');
   const voiceMode = conditions.voiceMode ?? (conditions.requireVoice ? 'whole' : 'none');
   if (voiceMode !== 'none') lines.push(VOICE_MODE_LABELS[voiceMode] ?? VOICE_MODE_LABELS.whole);
@@ -118,7 +117,7 @@ export async function buildHelpPanel() {
     'Clique sur « Créer un giveaway », indique la récompense et la durée, puis choisis les conditions et le salon de publication. Le giveaway est publié sous forme d’embed dans le salon choisi.',
     '',
     '### Conditions disponibles',
-    '- Statut requis : le rôle que la personne doit posséder.',
+    '- Statut de profil requis : le texte du statut affiché sur le profil de la personne (par ex. /ete).',
     '- Tag du serveur requis : la personne doit porter le tag du serveur dans son profil.',
     '- Vocal : aucune condition, en vocal du début à la fin, ou en vocal seulement au moment du tirage.',
     '- Nombre minimum de messages envoyés dans le chat pendant le giveaway.',
@@ -142,7 +141,7 @@ export async function buildHelpPanel() {
 }
 
 export async function buildCreatePanel(pending) {
-  const roleLine = pending.requiredRoleId ? `Statut requis : <@&${pending.requiredRoleId}>` : 'Statut requis : aucun';
+  const roleLine = pending.requiredStatusText ? `Statut de profil requis : ${clean(pending.requiredStatusText, 60)}` : 'Statut de profil requis : aucun';
   const tagLine = `Tag du serveur requis : ${pending.requireServerTag ? 'oui' : 'non'}`;
   const voiceMode = pending.voiceMode ?? (pending.requireVoice ? 'whole' : 'none');
   const voiceLine = `Condition vocale : ${VOICE_MODE_LABELS[voiceMode]}`;
@@ -170,17 +169,16 @@ export async function buildCreatePanel(pending) {
     .addSeparatorComponents(divider())
     .addActionRowComponents(
       new ActionRowBuilder().addComponents(
-        new RoleSelectMenuBuilder()
-          .setCustomId(customId('create', 'role'))
-          .setPlaceholder('Statut requis (le rôle à posséder)'),
-      ),
-      new ActionRowBuilder().addComponents(
         new ChannelSelectMenuBuilder()
           .setCustomId(customId('create', 'channel'))
           .setPlaceholder('Salon de publication du giveaway')
           .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
       ),
       new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+          .setCustomId(customId('create', 'status'))
+          .setLabel(pending.requiredStatusText ? `Statut : ${clean(pending.requiredStatusText, 25)}` : 'Statut de profil')
+          .setStyle(pending.requiredStatusText ? ButtonStyle.Success : ButtonStyle.Secondary),
         new ButtonBuilder()
           .setCustomId(customId('create', 'voice'))
           .setLabel(`Vocal : ${VOICE_MODE_LABELS[voiceMode]}`)
@@ -189,10 +187,6 @@ export async function buildCreatePanel(pending) {
           .setCustomId(customId('create', 'tag'))
           .setLabel(pending.requireServerTag ? 'Tag du serveur : requis' : 'Tag du serveur : libre')
           .setStyle(pending.requireServerTag ? ButtonStyle.Success : ButtonStyle.Secondary),
-        new ButtonBuilder()
-          .setCustomId(customId('create', 'norole'))
-          .setLabel('Sans statut')
-          .setStyle(ButtonStyle.Secondary),
       ),
       new ActionRowBuilder().addComponents(
         new ButtonBuilder()

@@ -1,11 +1,22 @@
 import { messageCount, voiceConditionSatisfied } from './tracker.js';
 
-export function evaluateConditions(giveaway, { memberRoleIds, inVoiceNow, tracker, userId, hasServerTag }) {
+export function getCustomStatus(presence) {
+  const activity = presence?.activities?.find((item) => item.type === 4);
+  if (!activity) return null;
+  const text = String(activity.state ?? '').trim();
+  return text || null;
+}
+
+function foldStatus(text) {
+  return String(text ?? '').trim().toLowerCase();
+}
+
+export function evaluateConditions(giveaway, { inVoiceNow, tracker, userId, hasServerTag, customStatusText }) {
   const reasons = [];
   const { conditions } = giveaway;
 
-  if (conditions.requiredRoleId && !(memberRoleIds?.has(conditions.requiredRoleId) ?? false)) {
-    reasons.push("statut (rôle) requis manquant");
+  if (conditions.requiredStatusText && foldStatus(customStatusText) !== foldStatus(conditions.requiredStatusText)) {
+    reasons.push(`statut de profil requis : ${conditions.requiredStatusText}`);
   }
   if (conditions.requireServerTag && !hasServerTag) {
     reasons.push("tag du serveur manquant");

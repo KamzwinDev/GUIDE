@@ -16,7 +16,7 @@ function normalize(gw) {
     prize: typeof gw.prize === 'string' ? gw.prize : 'Récompense',
     endsAt: Number.isFinite(gw.endsAt) ? gw.endsAt : Date.now(),
     conditions: {
-      requiredRoleId: typeof gw.conditions?.requiredRoleId === 'string' ? gw.conditions.requiredRoleId : null,
+      requiredStatusText: typeof gw.conditions?.requiredStatusText === 'string' ? gw.conditions.requiredStatusText.trim().slice(0, 60) : '',
       requireServerTag: Boolean(gw.conditions?.requireServerTag),
       voiceMode: ['whole', 'end'].includes(gw.conditions?.voiceMode)
         ? gw.conditions.voiceMode

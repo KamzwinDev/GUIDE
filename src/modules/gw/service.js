@@ -1,6 +1,6 @@
 import { PermissionFlagsBits } from 'discord.js';
 import { BotError } from '../../core/Errors.js';
-import { evaluateConditions, pickRandom, remainingPool } from './conditions.js';
+import { evaluateConditions, getCustomStatus, pickRandom, remainingPool } from './conditions.js';
 import { failureComponents, giveawayEmbed, participateButton } from './panel.js';
 import { createGiveawayId, getStore } from './store.js';
 import { clearTracker, getTracker, initTracker } from './tracker.js';
@@ -87,9 +87,9 @@ async function memberInfo(guild, userId) {
     ?? await guild.members.fetch(userId).catch(() => null);
   const primaryGuild = member?.user?.primaryGuild ?? null;
   return {
-    roleIds: new Set(member?.roles.cache.keys() ?? []),
     inVoiceNow: Boolean(member?.voice?.channelId),
     hasServerTag: Boolean(primaryGuild?.identityEnabled && primaryGuild?.identityGuildId === guild.id),
+    customStatusText: getCustomStatus(member?.presence ?? null),
   };
 }
 
@@ -184,10 +184,10 @@ export async function drawNext(client, guild, channel, giveaway) {
   const info = await memberInfo(guild, candidateId);
   const result = evaluateConditions(giveaway, {
     userId: candidateId,
-    memberRoleIds: info.roleIds,
     inVoiceNow: info.inVoiceNow,
     tracker: getTracker(giveaway.id),
     hasServerTag: info.hasServerTag,
+    customStatusText: info.customStatusText,
   });
 
   if (result.pass) {

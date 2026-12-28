@@ -44,9 +44,8 @@ async function handlePanelAction(interaction, client, parts) {
     const pending = pendingCreations.get(key);
     if (!pending) throw new BotError('Commence par créer un giveaway depuis le panneau.');
 
-    if (sub === 'role') {
-      pending.requiredRoleId = interaction.values?.[0] ?? null;
-      return render(interaction, await buildCreatePanel(pending));
+    if (sub === 'status') {
+      return interaction.showModal(buildModal('status'));
     }
     if (sub === 'tag') {
       pending.requireServerTag = !pending.requireServerTag;
@@ -62,10 +61,7 @@ async function handlePanelAction(interaction, client, parts) {
       pending.voiceMode = order[(order.indexOf(current) + 1) % order.length];
       return render(interaction, await buildCreatePanel(pending));
     }
-    if (sub === 'norole') {
-      pending.requiredRoleId = null;
-      return render(interaction, await buildCreatePanel(pending));
-    }
+
     if (sub === 'cancel') {
       pendingCreations.delete(key);
       return render(interaction, await buildMainPanel(data));
@@ -79,7 +75,7 @@ async function handlePanelAction(interaction, client, parts) {
         prize: pending.prize,
         durationMinutes: pending.durationMinutes,
         conditions: {
-          requiredRoleId: pending.requiredRoleId,
+          requiredStatusText: pending.requiredStatusText ?? '',
           requireServerTag: Boolean(pending.requireServerTag),
           voiceMode: pending.voiceMode ?? (pending.requireVoice ? 'whole' : 'none'),
           minMessages: pending.minMessages,
@@ -140,6 +136,13 @@ export async function handleModal(interaction, { client, parts }) {
   client.permissions.assertAdmin(interaction.member);
   const [, kind] = parts;
 
+  if (kind === 'status') {
+    const pending = pendingCreations.get(pendingKey(interaction));
+    if (!pending) throw new BotError('Commence par créer un giveaway depuis le panneau.');
+    pending.requiredStatusText = field('status');
+    return render(interaction, await buildCreatePanel(pending));
+  }
+
   if (kind !== 'create') throw new BotError('Formulaire Giveaway inconnu.');
 
   const field = (name) => interaction.fields.getTextInputValue(name)?.trim() ?? '';
@@ -161,7 +164,7 @@ export async function handleModal(interaction, { client, parts }) {
     prize: prize.slice(0, LIMITS.maxPrizeLength),
     durationMinutes,
     minMessages,
-    requiredRoleId: null,
+    requiredStatusText: '',
     requireServerTag: false,
     voiceMode: 'none',
     channelId: interaction.channelId ?? null,

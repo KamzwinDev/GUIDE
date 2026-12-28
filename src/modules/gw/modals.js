@@ -35,6 +35,20 @@ export function buildModal(kind) {
           ),
         );
 
+    case 'status':
+      return modal
+        .setCustomId(customId('modal', 'status'))
+        .setTitle('Statut de profil requis')
+        .addComponents(
+          new ActionRowBuilder().addComponents(
+            input('status', 'Texte du statut (vide = aucune condition)', {
+              placeholder: '/ete',
+              maxLength: 60,
+              required: false,
+            }),
+          ),
+        );
+
     default:
       return null;
   }

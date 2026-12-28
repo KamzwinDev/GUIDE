@@ -18,6 +18,7 @@ export class GUIDEClient extends Client {
         GatewayIntentBits.GuildMembers,
         GatewayIntentBits.GuildModeration,
         GatewayIntentBits.GuildMessages,
+        GatewayIntentBits.GuildPresences,
         GatewayIntentBits.MessageContent,
       ],
       partials: [Partials.Channel, Partials.GuildMember, Partials.Message, Partials.User],
