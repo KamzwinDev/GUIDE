@@ -2,7 +2,10 @@ import {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
+  ChannelSelectMenuBuilder,
+  ChannelType,
   ContainerBuilder,
+  EmbedBuilder,
   MessageFlags,
   RoleSelectMenuBuilder,
   SeparatorBuilder,
@@ -11,7 +14,7 @@ import {
   StringSelectMenuOptionBuilder,
   TextDisplayBuilder,
 } from 'discord.js';
-import { CUSTOM_ID_PREFIX, PANEL_EMOJIS, PARTICIPATE_EMOJI } from './config.js';
+import { CUSTOM_ID_PREFIX, EMBED_COLOR, PANEL_EMOJIS, PARTICIPATE_EMOJI } from './config.js';
 
 const divider = () => new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small);
 
@@ -33,16 +36,34 @@ function clean(text, max = 70) {
   return String(text ?? '').replace(/[\r\n`*_<>@]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) || '—';
 }
 
-export function conditionsSummary(giveaway, guild) {
-  const parts = [];
-  if (giveaway.conditions.requiredRoleId) {
-    parts.push(`rôle <@&${giveaway.conditions.requiredRoleId}>`);
-  }
-  if (giveaway.conditions.requireVoice) parts.push('en vocal du début à la fin');
-  if (giveaway.conditions.minMessages > 0) {
-    parts.push(`${giveaway.conditions.minMessages} message(s) minimum dans le chat`);
-  }
-  return parts.length ? parts.join(', conditions : ') : 'aucune condition particulière';
+export const VOICE_MODE_LABELS = Object.freeze({
+  none: 'Aucune condition vocale',
+  whole: 'En vocal du début à la fin',
+  end: 'En vocal seulement à la fin',
+});
+
+export function conditionsLines(giveaway) {
+  const { conditions } = giveaway;
+  const lines = [];
+  if (conditions.requiredRoleId) lines.push(`Rôle requis : <@&${conditions.requiredRoleId}>`);
+  if (conditions.forbiddenRoleId) lines.push(`Rôle interdit : <@&${conditions.forbiddenRoleId}>`);
+  const voiceMode = conditions.voiceMode ?? (conditions.requireVoice ? 'whole' : 'none');
+  if (voiceMode !== 'none') lines.push(VOICE_MODE_LABELS[voiceMode] ?? VOICE_MODE_LABELS.whole);
+  if (conditions.minMessages > 0) lines.push(`${conditions.minMessages} message(s) minimum dans le chat pendant le giveaway`);
+  if (conditions.minServerDays > 0) lines.push(`Sur le serveur depuis au moins ${conditions.minServerDays} jour(s)`);
+  if (conditions.minAccountDays > 0) lines.push(`Compte Discord datant d’au moins ${conditions.minAccountDays} jour(s)`);
+  return lines;
+}
+
+export function conditionsSummary(giveaway) {
+  const lines = conditionsLines(giveaway);
+  return lines.length ? lines.join(', ') : 'aucune condition particulière';
+}
+
+function emojiImageUrl() {
+  const match = String(PARTICIPATE_EMOJI ?? '').match(/^<(a?):[^:]+:(\d{17,20})>$/);
+  if (!match) return null;
+  return `https://cdn.discordapp.com/emojis/${match[2]}.${match[1] === 'a' ? 'gif' : 'png'}`;
 }
 
 export async function buildMainPanel(data) {
@@ -96,10 +117,16 @@ export async function buildHelpPanel() {
     `## ${PANEL_EMOJIS.book} Aide — Giveaways`,
     '',
     '### Créer',
-    'Clique sur « Créer un giveaway », indique la récompense et la durée, puis choisis les conditions : rôle requis, présence en vocal du début à la fin, nombre minimum de messages dans le chat pendant le giveaway.',
+    'Clique sur « Créer un giveaway », indique la récompense et la durée, puis choisis les conditions et le salon de publication. Le giveaway est publié sous forme d’embed dans le salon choisi.',
     '',
-    '### Conditions',
-    'Au tirage, le bot vérifie chaque personne tirée au sort. Si les conditions ne sont pas remplies, un message « tu n’as pas rempli les conditions » s’affiche avec deux boutons :',
+    '### Conditions disponibles',
+    '- Rôle requis (à posséder) et rôle interdit (à ne pas posséder).',
+    '- Vocal : aucune condition, en vocal du début à la fin, ou en vocal seulement au moment du tirage.',
+    '- Nombre minimum de messages envoyés dans le chat pendant le giveaway.',
+    '- Ancienneté minimum sur le serveur et âge minimum du compte Discord (en jours).',
+    '',
+    '### Au tirage',
+    'Le bot vérifie chaque personne tirée au sort. Si les conditions ne sont pas remplies, un message « tu n’as pas rempli les conditions » s’affiche avec deux boutons :',
     '- **Reroll** : cette personne est écartée et le bot retient quelqu’un d’autre.',
     '- **Nuke le salon** : le salon est recréé et le bot y annonce « Prochain giveaway bientôt ! ».',
     'Si les conditions sont remplies, le gagnant doit contacter l’hôte du giveaway en MP pour réclamer sa récompense.',
@@ -118,20 +145,29 @@ export async function buildHelpPanel() {
 
 export async function buildCreatePanel(pending) {
   const roleLine = pending.requiredRoleId ? `Rôle requis : <@&${pending.requiredRoleId}>` : 'Rôle requis : aucun';
-  const voiceLine = `En vocal du début à la fin : ${pending.requireVoice ? 'oui' : 'non'}`;
+  const forbiddenLine = pending.forbiddenRoleId ? `Rôle interdit : <@&${pending.forbiddenRoleId}>` : 'Rôle interdit : aucun';
+  const voiceMode = pending.voiceMode ?? (pending.requireVoice ? 'whole' : 'none');
+  const voiceLine = `Condition vocale : ${VOICE_MODE_LABELS[voiceMode]}`;
   const chatLine = pending.minMessages > 0
     ? `Messages minimum dans le chat : ${pending.minMessages}`
     : 'Messages minimum dans le chat : aucune condition';
+  const daysLine = pending.minServerDays > 0 || pending.minAccountDays > 0
+    ? `Anciennetés : serveur ${pending.minServerDays || 0} j · compte ${pending.minAccountDays || 0} j`
+    : 'Ancienneté / âge du compte : aucune condition';
+  const channelLine = pending.channelId ? `Salon de publication : <#${pending.channelId}>` : 'Salon de publication : celui-ci';
 
   const content = [
     `## Créer un giveaway`,
     `Récompense : **${clean(pending.prize, 80)}**`,
     `Durée : ${pending.durationMinutes} minute(s) · 1 gagnant`,
+    channelLine,
     roleLine,
+    forbiddenLine,
     voiceLine,
     chatLine,
+    daysLine,
     '',
-    'Lance le giveaway pour le publier dans ce salon.',
+    'Lance le giveaway pour le publier dans le salon choisi.',
   ].join('\n');
 
   const container = new ContainerBuilder()
@@ -142,16 +178,31 @@ export async function buildCreatePanel(pending) {
       new ActionRowBuilder().addComponents(
         new RoleSelectMenuBuilder()
           .setCustomId(customId('create', 'role'))
-          .setPlaceholder('Rôle requis (optionnel)'),
+          .setPlaceholder('Rôle requis (à posséder)'),
+      ),
+      new ActionRowBuilder().addComponents(
+        new RoleSelectMenuBuilder()
+          .setCustomId(customId('create', 'forbiddenrole'))
+          .setPlaceholder('Rôle interdit (à ne pas posséder)'),
+      ),
+      new ActionRowBuilder().addComponents(
+        new ChannelSelectMenuBuilder()
+          .setCustomId(customId('create', 'channel'))
+          .setPlaceholder('Salon de publication du giveaway')
+          .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
       ),
       new ActionRowBuilder().addComponents(
         new ButtonBuilder()
           .setCustomId(customId('create', 'voice'))
-          .setLabel(pending.requireVoice ? 'Vocal obligatoire : activé' : 'Vocal obligatoire : désactivé')
-          .setStyle(pending.requireVoice ? ButtonStyle.Success : ButtonStyle.Secondary),
+          .setLabel(`Vocal : ${VOICE_MODE_LABELS[voiceMode]}`)
+          .setStyle(voiceMode === 'none' ? ButtonStyle.Secondary : ButtonStyle.Success),
+        new ButtonBuilder()
+          .setCustomId(customId('create', 'days'))
+          .setLabel('Ancienneté / âge du compte')
+          .setStyle(ButtonStyle.Secondary),
         new ButtonBuilder()
           .setCustomId(customId('create', 'norole'))
-          .setLabel('Sans rôle requis')
+          .setLabel('Sans rôles')
           .setStyle(ButtonStyle.Secondary),
       ),
       new ActionRowBuilder().addComponents(
@@ -178,14 +229,27 @@ export function participateButton(giveaway) {
   return new ActionRowBuilder().addComponents(button);
 }
 
-export function giveawayContent(giveaway, guild) {
-  return [
-    `## Giveaway — ${clean(giveaway.prize, 100)}`,
+export function giveawayEmbed(giveaway) {
+  const lines = conditionsLines(giveaway);
+  const description = [
     `Organisé par <@${giveaway.hostId}>`,
     `Fin : <t:${Math.floor(giveaway.endsAt / 1000)}:R>`,
-    `Conditions : ${conditionsSummary(giveaway, guild)}`,
+    '',
+    'Conditions :',
+    ...(lines.length ? lines.map((line) => `- ${line}`) : ['- Aucune condition particulière']),
+    '',
     'Clique sur le bouton pour participer. À la fin, le bot vérifie les conditions de chaque personne tirée au sort.',
   ].join('\n');
+
+  const embed = new EmbedBuilder()
+    .setTitle(`Giveaway — ${clean(giveaway.prize, 80)}`)
+    .setDescription(description)
+    .setColor(EMBED_COLOR)
+    .setFooter({ text: `Participants : ${giveaway.entries.length}` });
+
+  const thumbnail = emojiImageUrl();
+  if (thumbnail) embed.setThumbnail(thumbnail);
+  return embed;
 }
 
 export function failureComponents(giveaway, userId) {

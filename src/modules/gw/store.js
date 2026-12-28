@@ -17,8 +17,14 @@ function normalize(gw) {
     endsAt: Number.isFinite(gw.endsAt) ? gw.endsAt : Date.now(),
     conditions: {
       requiredRoleId: typeof gw.conditions?.requiredRoleId === 'string' ? gw.conditions.requiredRoleId : null,
-      requireVoice: Boolean(gw.conditions?.requireVoice),
+      forbiddenRoleId: typeof gw.conditions?.forbiddenRoleId === 'string' ? gw.conditions.forbiddenRoleId : null,
+      voiceMode: ['whole', 'end'].includes(gw.conditions?.voiceMode)
+        ? gw.conditions.voiceMode
+        : (gw.conditions?.requireVoice ? 'whole' : 'none'),
+      requireVoice: Boolean(gw.conditions?.requireVoice) || gw.conditions?.voiceMode === 'whole',
       minMessages: Number.isFinite(gw.conditions?.minMessages) ? Math.max(0, gw.conditions.minMessages) : 0,
+      minServerDays: Number.isFinite(gw.conditions?.minServerDays) ? Math.max(0, gw.conditions.minServerDays) : 0,
+      minAccountDays: Number.isFinite(gw.conditions?.minAccountDays) ? Math.max(0, gw.conditions.minAccountDays) : 0,
     },
     entries: Array.isArray(gw.entries) ? gw.entries.filter((id) => typeof id === 'string') : [],
     tried: Array.isArray(gw.tried) ? gw.tried.filter((id) => typeof id === 'string') : [],

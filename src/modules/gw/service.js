@@ -1,7 +1,7 @@
 import { PermissionFlagsBits } from 'discord.js';
 import { BotError } from '../../core/Errors.js';
 import { evaluateConditions, pickRandom, remainingPool } from './conditions.js';
-import { failureComponents, giveawayContent, participateButton } from './panel.js';
+import { failureComponents, giveawayEmbed, participateButton } from './panel.js';
 import { createGiveawayId, getStore } from './store.js';
 import { clearTracker, getTracker, initTracker } from './tracker.js';
 
@@ -48,7 +48,7 @@ export async function createGiveaway(client, guild, channel, hostId, { prize, du
   };
 
   const message = await channel.send({
-    content: giveawayContent(giveaway, guild),
+    embeds: [giveawayEmbed(giveaway)],
     components: [participateButton(giveaway)],
     allowedMentions: { parse: [] },
   });
@@ -88,6 +88,8 @@ async function memberInfo(guild, userId) {
   return {
     roleIds: new Set(member?.roles.cache.keys() ?? []),
     inVoiceNow: Boolean(member?.voice?.channelId),
+    joinedTimestamp: member?.joinedTimestamp ?? null,
+    createdTimestamp: member?.user?.createdTimestamp ?? null,
   };
 }
 
@@ -157,6 +159,8 @@ export async function drawNext(client, guild, channel, giveaway) {
     memberRoleIds: info.roleIds,
     inVoiceNow: info.inVoiceNow,
     tracker: getTracker(giveaway.id),
+    joinedTimestamp: info.joinedTimestamp,
+    createdTimestamp: info.createdTimestamp,
   });
 
   if (result.pass) {

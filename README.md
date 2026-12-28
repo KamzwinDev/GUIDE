@@ -58,7 +58,7 @@ Si une personne blacklistée est dé-bannie, GUIDE la re-bannit immédiatement. 
 
 Commande : `-gw` (alias `-giveaway`, `-tirage`), réservée aux administrateurs pour la création.
 
-Le panneau permet de lancer un giveaway (1 gagnant) avec des conditions vérifiées au tirage pour chaque personne tirée au sort : rôle requis, présence en vocal du début à la fin, nombre minimum de messages dans le chat pendant le giveaway. Si les conditions ne sont pas remplies, l’hôte peut relancer le tirage (Reroll, la personne est écartée) ou recréer le salon (Nuke, avec un message « Prochain giveaway bientôt ! »). Si elles le sont, le gagnant est invité à contacter l’hôte en MP.
+Le panneau permet de lancer un giveaway (1 gagnant) publié sous forme d’embed doré dans le salon choisi, avec des conditions vérifiées au tirage pour chaque personne tirée au sort : rôle requis, rôle interdit, condition vocale (aucune, du début à la fin, ou seulement à la fin), nombre minimum de messages dans le chat pendant le giveaway, ancienneté minimum sur le serveur et âge minimum du compte Discord. Si les conditions ne sont pas remplies, l’hôte peut relancer le tirage (Reroll, la personne est écartée) ou recréer le salon (Nuke, avec un message « Prochain giveaway bientôt ! »). Si elles le sont, le gagnant est invité à contacter l’hôte en MP.
 
 Le bouton de participation utilise un emoji personnalisé du serveur configuré dans `src/modules/gw/config.js` (`PARTICIPATE_EMOJI`).
 

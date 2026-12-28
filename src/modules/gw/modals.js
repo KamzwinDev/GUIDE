@@ -35,6 +35,27 @@ export function buildModal(kind) {
           ),
         );
 
+    case 'days':
+      return modal
+        .setCustomId(customId('modal', 'days'))
+        .setTitle('Ancienneté / âge du compte')
+        .addComponents(
+          new ActionRowBuilder().addComponents(
+            input('minServerDays', 'Sur le serveur depuis (jours, 0 = aucune)', {
+              placeholder: '0',
+              maxLength: 4,
+              required: false,
+            }),
+          ),
+          new ActionRowBuilder().addComponents(
+            input('minAccountDays', 'Compte Discord âgé de (jours, 0 = aucune)', {
+              placeholder: '0',
+              maxLength: 4,
+              required: false,
+            }),
+          ),
+        );
+
     default:
       return null;
   }
