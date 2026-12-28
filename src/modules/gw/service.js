@@ -193,11 +193,15 @@ export async function drawNext(client, guild, channel, giveaway) {
   if (result.pass) {
     await markEnded(client, guild, giveaway.id, candidateId);
     await closeGiveawayMessage(client, guild, giveaway);
-    await channel.send({
-      content: `<@${candidateId}> t’as gagné ! Va voir <@${giveaway.hostId}> en MP pour réclamer ta récompense : ${giveaway.prize}.`,
-      allowedMentions: { users: [candidateId, giveaway.hostId] },
-    }).catch((error) => {
-      client.logger.warn('gw', `Message de victoire impossible: ${error.message}`);
+    const content = `<@${candidateId}> t’as gagné ! Va voir <@${giveaway.hostId}> en MP pour réclamer ta récompense : ${giveaway.prize}.`;
+    // Dédupliquer : gagnant == hôte donnerait deux fois le même ID, ce que
+    // Discord rejette en 400 (allowed_mentions.users en double invalide).
+    const mentionIds = [...new Set([candidateId, giveaway.hostId].filter(Boolean))];
+    await channel.send({ content, allowedMentions: { users: mentionIds } }).catch(async (error) => {
+      client.logger.warn('gw', `Message de victoire impossible avec mentions: ${error.message}`);
+      await channel.send({ content, allowedMentions: { parse: [] } }).catch((retryError) => {
+        client.logger.error('gw', `Message de victoire impossible: ${retryError.message}`);
+      });
     });
     return candidateId;
   }
